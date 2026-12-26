@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كلية العلوم الإنسانية التطبيقية - توكرة</title>
+<style>
+:root{--b:#0b4ea2;--d:#073572;--l:#eaf2fc;--w:#fff;--t:#142033;--m:#5c6b82}
+*{box-sizing:border-box}body{margin:0;background:var(--l);color:var(--t);font:16px/1.7 system-ui,"Segoe UI",Tahoma,sans-serif}
+header{background:linear-gradient(135deg,var(--d),var(--b));color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+header h1{font-size:1.05rem;margin:0}header small{opacity:.85}header .g{flex:1}
+.logo{width:52px;height:52px;border-radius:50%;background:#fff;color:var(--b);display:grid;place-items:center;font-weight:700;object-fit:contain;flex:none;font-size:.75rem}
+nav{display:flex;gap:6px;overflow-x:auto;background:#fff;padding:8px 12px;position:sticky;top:0;z-index:2;box-shadow:0 2px 8px #0001}
+nav button{white-space:nowrap;background:transparent;color:var(--b)}nav button.on{background:var(--b);color:#fff}
+main{max-width:860px;margin:auto;padding:14px 16px}
+.card{background:#fff;border-radius:14px;padding:14px;margin:0 0 12px;box-shadow:0 2px 10px #0b4ea214}
+h2{color:var(--d);font-size:1.15rem;margin:6px 0 12px}h3{margin:0 0 6px;font-size:1rem}
+button{font:inherit;border:0;border-radius:9px;background:var(--b);color:#fff;padding:7px 14px;cursor:pointer}
+button.s{background:var(--l);color:var(--b);padding:3px 10px;font-size:.85rem}
+input,textarea,select{font:inherit;width:100%;border:1px solid #c5d6ee;border-radius:9px;padding:8px;margin:4px 0;background:#fff;color:var(--t)}
+input[type=checkbox]{width:auto}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>.g{flex:1}
+.muted{color:var(--m);font-size:.85rem}.badge{background:var(--l);color:var(--b);border-radius:20px;padding:0 8px;font-size:.75rem}
+img.full{max-width:100%;border-radius:10px}.av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--b);color:#fff;display:grid;place-items:center}
+.ans{border-inline-start:3px solid var(--b);padding-inline-start:10px;margin:8px 0}
+.demo{background:#fff4cc;padding:6px 16px;font-size:.85rem}.demo select{width:auto}
+footer{text-align:center;color:var(--m);font-size:.8rem;padding:20px}
+.urgent{background:#c62828;color:#fff;padding:8px 16px;font-weight:600}.urgent div{padding:2px 0}
+.hero{border-radius:18px;padding:34px 18px;margin-bottom:12px;color:#fff;background:linear-gradient(135deg,#073572,#1976d2) center/cover;text-shadow:0 1px 6px #0008}.hero h2{color:#fff;margin:0;font-size:1.4rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:12px}.stats div{background:#fff;border-radius:14px;text-align:center;padding:10px;border-top:4px solid var(--b)}.stats b{display:block;font-size:1.6rem;color:var(--b)}
+.cover{width:100%;height:120px;object-fit:cover;border-radius:10px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.grid .card{margin:0}
+.com{background:var(--l);border-radius:12px;padding:6px 10px;margin:6px 0}.card{border:1px solid #0b4ea214}button:hover{filter:brightness(1.08)}
+dialog{border:0;border-radius:16px;width:min(94vw,480px);padding:16px}dialog::backdrop{background:#0007}
+</style>
+</head>
+<body>
+<div id="demo"></div><div id="urgent"></div><header id="head"></header><nav id="nav"></nav><main id="main"></main><dialog id="dlg"></dialog>
+<footer>منصة طلابية — ليست الموقع الرسمي لجامعة بنغازي<br>تطوير: أبوبكر ابريك ابوبكر</footer>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROLES={owner:'المالك',supervisor:'مشرف',teacher:'أستاذ',student:'طالب'};
+const DEMO=!(window.CONFIG&&CONFIG.url&&CONFIG.key);
+let db,me=null,priv={},S={},tab='home',room=null,channel=null,people={},seq=0,cache={};
+
+/* ---- وضع التجربة: بيانات في المتصفح فقط ---- */
+function demoClient(){
+ let D;try{D=JSON.parse(localStorage.getItem('uni-demo'))}catch(e){}
+ if(D&&!D.gallery)D=null;
+ D=D||{settings:[{id:1,title:'كلية العلوم الإنسانية التطبيقية',subtitle:'جامعة بنغازي — فرع توكرة',about:'منصة طلابية للإعلانات والدراسة المشتركة.'}],
+ departments:[{id:'d1',name:'تقنية المعلومات'}],subjects:[{id:'s1',department_id:'d1',name:'أسس علم الحاسوب'}],
+ profiles:[{id:'me',full_name:'مستخدم تجريبي',role:'owner',verified:false},{id:'u2',full_name:'طالب مثال',role:'student',verified:false}],
+ profile_private:[{id:'me',email:'demo@example.com',student_number:''},{id:'u2',email:'s@example.com',student_number:'000000'}],
+ posts:[{id:'p1',title:'مرحباً بكم',body:'هذا منشور تجريبي.',urgent:false,created_at:new Date().toISOString()}],
+ rooms:[{id:'r1',name:'مراجعة أسس علم الحاسوب',description:'غرفة عامة',type:'room',is_private:false,created_by:'me',created_at:new Date().toISOString()},{id:'g1',name:'طلبة تقنية المعلومات',description:'مجموعة عامة',type:'group',is_private:false,created_by:'me',created_at:new Date().toISOString()}],
+ events:[],comments:[],likes:[],gallery:[],enrollments:[],messages:[],verifications:[],room_members:[],room_codes:[]};
+ const save=()=>{try{localStorage.setItem('uni-demo',JSON.stringify(D))}catch(e){}};
+ const files={};
+ const q=t=>{let f=[],op='select',val,ord;const o={
+  select(){return o},eq(k,v){f.push([k,v]);return o},order(k,x){ord=[k,x&&x.ascending===false?-1:1];return o},
+  insert(v){op='insert';val=v;return o},update(v){op='update';val=v;return o},upsert(v){op='upsert';val=v;return o},delete(){op='delete';return o},
+  then(res,rej){D[t]=D[t]||[];const hit=r=>f.every(([k,v])=>r[k]===v);let data=null;
+   if(op==='insert'||op==='upsert'){const r={id:crypto.randomUUID?crypto.randomUUID():String(Math.random()),created_at:new Date().toISOString(),user_id:'me',created_by:'me',author_id:'me',...val};
+    if(op==='upsert')D[t]=D[t].filter(x=>x.user_id!==r.user_id);D[t].push(r);
+    if(t==='rooms'&&r.is_private)D.room_codes.push({room_id:r.id,code:'DEMO'+Math.floor(Math.random()*9000+1000)})}
+   else if(op==='update')D[t].filter(hit).forEach(r=>Object.assign(r,val));
+   else if(op==='delete')D[t]=D[t].filter(r=>!hit(r));
+   else{data=D[t].filter(hit).map(r=>({...r}));if(ord)data.sort((a,b)=>String(a[ord[0]]).localeCompare(String(b[ord[0]]))*ord[1])}
+   if(op!=='select')save();return Promise.resolve({data,error:null}).then(res,rej)}};return o};
+ return{from:q,
+  rpc(n,a){if(n==='stats')return Promise.resolve({data:{students:D.profiles.filter(p=>p.role==='student').length,teachers:D.profiles.filter(p=>p.role==='teacher').length,departments:D.departments.length,subjects:D.subjects.length,groups:D.rooms.filter(r=>r.type==='group').length}});
+   if(n==='join_public')D.room_members.push({room_id:a.r,user_id:'me'});
+   if(n==='set_role')D.profiles.find(p=>p.id===a.target).role=a.new_role;
+   if(n==='review_verification'){D.profiles.find(p=>p.id===a.target).verified=a.approve;Object.assign(D.verifications.find(v=>v.user_id===a.target),{status:a.approve?'approved':'rejected',doc_path:null})}
+   if(n==='mark_best'){const m=D.messages.find(x=>x.id===a.msg);D.messages.filter(x=>x.parent_id===m.parent_id).forEach(x=>x.best=x.id===a.msg)}
+   if(n==='join_room'){const c=D.room_codes.find(c=>c.code===a.join_code.trim().toUpperCase());if(!c)return Promise.resolve({error:{message:'الرمز غير صحيح'}});save();return Promise.resolve({data:c.room_id})}
+   save();return Promise.resolve({error:null})},
+  storage:{from:()=>({upload:async(p,f)=>{files[p]=URL.createObjectURL(f);return{error:null}},getPublicUrl:p=>({data:{publicUrl:files[p]}}),createSignedUrl:async p=>({data:{signedUrl:files[p]||''}}),remove:async()=>({})})},
+  auth:{signOut:async()=>{},signInWithOAuth:async()=>{}}};
+}
+
+/* ---- أدوات ---- */
+async function run(p){const r=await p;if(r.error){alert('تعذر تنفيذ العملية: '+r.error.message);throw r.error}return r.data}
+const all=(t,o,asc=true)=>{let q=db.from(t).select('*');if(o)q=q.order(o,{ascending:asc});return run(q)};
+const staff=()=>me&&['owner','supervisor'].includes(me.role), owner=()=>me&&me.role==='owner';
+const dt=s=>new Date(s).toLocaleString('ar-LY',{dateStyle:'medium',timeStyle:'short'});
+const opts=(list,sel,empty)=>`<option value="">${empty}</option>`+list.map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('');
+async function upload(bucket,folder,file,images){
+ const ok=images?/\.(jpe?g|png|webp)$/i:/\.(jpe?g|png|webp|pdf|docx?|pptx)$/i;
+ const max=bucket==='public'?5:10;
+ if(!ok.test(file.name))throw alert(images?'اختر صورة JPG أو PNG أو WEBP':'المسموح: صور أو PDF أو Word أو PowerPoint')||new Error('type');
+ if(file.size>max*1048576)throw alert('أقصى حجم '+max+' ميغابايت')||new Error('size');
+ const path=folder+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+file.name.split('.').pop().toLowerCase();
+ await run(db.storage.from(bucket).upload(path,file));return path;
+}
+const publicUrl=p=>db.storage.from('public').getPublicUrl(p).data.publicUrl;
+const signed=async p=>(await db.storage.from('files').createSignedUrl(p,3600)).data?.signedUrl||'';
+
+/* ---- الهيكل ---- */
+async function load(){
+ S=(await all('settings'))[0]||{};
+ people={};if(me){for(const p of await all('profiles'))people[p.id]=p;me=people[me.id]||me;
+  priv=(await run(db.from('profile_private').select('*').eq('id',me.id)))[0]||{}}
+}
+async function render(){
+ const n=++seq;await load();
+ $('#head').innerHTML=`${S.logo_url?`<img class="logo" src="${esc(S.logo_url)}" alt="الشعار">`:'<div class="logo">الشعار</div>'}<div class="g"><h1>${esc(S.title)}</h1><small>${esc(S.subtitle)}</small></div>`+
+  (me?(DEMO?'':'<button class="s" data-a="logout">خروج</button>'):'<button class="s" data-a="login">دخول بحساب Google</button>');
+ const tabs=[['home','🏠 الرئيسية'],['exams','📅 الامتحانات'],['academic','📚 الأقسام'],['photos','🖼️ الصور']];
+ if(me)tabs.splice(1,0,['groups','👥 المجموعات'],['rooms','💬 الغرف']),tabs.push(['me','👤 ملفي']);
+ if(staff())tabs.push(['admin','⚙️ الإدارة']);
+ if(!tabs.some(t=>t[0]===tab))tab='home';
+ $('#nav').innerHTML=tabs.map(([k,v])=>`<button class="${k===tab?'on':''}" data-a="tab" data-id="${k}">${v}</button>`).join('');
+ const urg=(await all('posts','created_at',false)).filter(p=>p.urgent);
+ $('#urgent').innerHTML=urg.length?`<div class="urgent">${urg.slice(0,3).map(p=>`<div>📢 عاجل: ${esc(p.title)}</div>`).join('')}</div>`:'';
+ const html=await((tab==='rooms'||tab==='groups')&&room?viewRoom():({home,academic,exams,photos,rooms:()=>rooms('room'),groups:()=>rooms('group'),me:profile,admin})[tab]());
+ if(n===seq)$('#main').innerHTML=html;
+}
+
+/* ---- الصفحات ---- */
+async function home(){
+ const posts=await all('posts','created_at',false),st=await run(db.rpc('stats'))||{};
+ const com=me?await all('comments','created_at'):[],likes=me?await all('likes'):[];
+ const bg=S.cover_url?`style="background-image:linear-gradient(#07357299,#07357299),url('${encodeURI(S.cover_url)}')"`:'';
+ return `<div class="hero" ${bg}><h2>${esc(S.title)}</h2><div>${esc(S.about)}</div></div><div class="stats">`+
+ [['students','طالب'],['teachers','أستاذ'],['departments','قسم'],['subjects','مادة'],['groups','مجموعة']].map(([k,v])=>`<div><b>${+st[k]||0}</b>${v}</div>`).join('')+'</div>'+
+ (staff()?`<form class="card" data-f="post"><h3>✍️ إعلان أو منشور جديد</h3><input name="title" placeholder="العنوان" required maxlength="150"><textarea name="body" placeholder="النص" maxlength="5000"></textarea><label class="muted">صورة (اختياري)<input type="file" name="image" accept="image/*"></label><label><input type="checkbox" name="urgent"> إعلان عاجل يظهر أعلى الموقع</label><br><button>نشر</button></form>`:'')+
+ (posts.map(p=>{const mine=likes.find(l=>l.post_id===p.id&&l.user_id===me?.id),cs=com.filter(c=>c.post_id===p.id);
+  return `<div class="card"><div class="row"><h3 class="g">${p.urgent?'📢 ':''}${esc(p.title)}</h3>${staff()?edit('posts',p)+del('posts',p.id):''}</div><div class="muted">${esc(people[p.author_id]?.full_name||'إدارة المنصة')} · ${dt(p.created_at)}</div><p style="white-space:pre-wrap">${esc(p.body)}</p>${p.image_url?`<img class="full" src="${esc(p.image_url)}" alt="">`:''}`+
+  (me?`<div class="row"><button class="s" data-a="like" data-id="${esc(p.id)}" data-on="${mine?esc(mine.id):''}">${mine?'💙':'🤍'} ${likes.filter(l=>l.post_id===p.id).length}</button><span class="muted">${cs.length} تعليق</span></div>`+
+   cs.map(c=>`<div class="com"><b>${esc(people[c.user_id]?.full_name)}</b> ${c.user_id===me.id||staff()?del('comments',c.id):''}<div>${esc(c.body)}</div></div>`).join('')+
+   `<form class="row" data-f="comment" data-id="${esc(p.id)}"><input class="g" style="width:auto" name="body" placeholder="اكتب تعليقاً…" required maxlength="1000"><button>تعليق</button></form>`:'<p class="muted">سجّل الدخول للتعليق.</p>')+'</div>'}).join('')||'<p class="muted">لا توجد منشورات بعد.</p>');
+}
+async function exams(){
+ const ev=await all('events','day'),subs=await all('subjects','name'),today=new Date().toLocaleDateString('en-CA');
+ const names=Object.fromEntries(subs.map(x=>[x.id,x.name]));
+ return (staff()?`<form class="card" data-f="event"><h3>إضافة امتحان أو موعد</h3><select name="kind"><option value="exam">امتحان</option><option value="event">موعد</option></select><input name="title" placeholder="العنوان (مثل: امتحان نصفي)" required><select name="subject_id">${opts(subs,'','المادة (اختياري)')}</select><input type="date" name="day" required><input name="at_time" placeholder="الساعة"><input name="place" placeholder="القاعة"><button>إضافة</button></form>`:'')+
+ [['exam','📝 جدول الامتحانات'],['event','📌 المواعيد']].map(([k,h])=>`<h2>${h}</h2>`+(ev.filter(e=>(e.kind||'event')===k&&e.day>=today).map(e=>`<div class="card row"><span class="badge">${esc(e.day)} ${esc(e.at_time)}</span><div class="g"><b>${esc(e.title)}</b><div class="muted">${esc(names[e.subject_id])} ${esc(e.place)}</div></div>${staff()?edit('events',e)+del('events',e.id):''}</div>`).join('')||'<p class="muted">لا يوجد شيء قادم.</p>')).join('');
+}
+async function photos(){
+ const g=await all('gallery','created_at',false);
+ return (staff()?`<form class="card" data-f="photo"><h3>إضافة صورة</h3><input type="file" name="image" accept="image/*" required><input name="caption" placeholder="وصف الصورة" maxlength="200"><button>رفع</button></form>`:'')+
+ '<div class="grid">'+g.map(x=>`<div class="card"><img class="cover" src="${esc(x.image_url)}" alt="${esc(x.caption)}"><div>${esc(x.caption)}</div>${staff()?edit('gallery',x)+del('gallery',x.id):''}</div>`).join('')+'</div>'+(g.length?'':'<p class="muted">لا توجد صور بعد.</p>');
+}
+const edit=(t,row)=>{cache[row.id]=row;return `<button class="s" data-a="edit" data-t="${t}" data-id="${esc(row.id)}">تعديل</button>`};
+const del=(t,id)=>`<button class="s" data-a="del" data-t="${t}" data-id="${esc(id)}">حذف</button>`;
+async function academic(){
+ const deps=await all('departments','name'),subs=await all('subjects','name');
+ const mine=me?(await run(db.from('enrollments').select('*').eq('user_id',me.id))).map(e=>e.subject_id):[];
+ return (staff()?`<form class="card" data-f="dep"><h3>قسم أو تخصص جديد</h3><input name="name" required><button>إضافة</button></form>
+ <form class="card" data-f="sub"><h3>مادة جديدة</h3><select name="department_id" required>${opts(deps,'','اختر القسم')}</select><input name="name" placeholder="اسم المادة" required><input name="code" placeholder="رمز المادة"><input name="semester" placeholder="الفصل الدراسي"><button>إضافة</button></form>`:'')+
+ deps.map(d=>`<div class="card"><div class="row"><h3 class="g">${esc(d.name)}</h3>${staff()?edit('departments',d)+del('departments',d.id):''}</div>`+
+  (subs.filter(s=>s.department_id===d.id).map(s=>`<div class="row" style="margin:6px 0"><span class="g">${esc(s.name)} <span class="muted">${esc(s.code)} ${esc(s.semester)}</span></span>${me?`<button class="s" data-a="enroll" data-id="${esc(s.id)}" data-on="${mine.includes(s.id)?1:''}">${mine.includes(s.id)?'✓ من موادي':'أضف لموادي'}</button>`:''}${staff()?edit('subjects',s)+del('subjects',s.id):''}</div>`).join('')||'<p class="muted">لم تُضف مواد بعد.</p>')+'</div>').join('');
+}
+async function rooms(type){
+ const list=(await all('rooms','created_at',false)).filter(r=>(r.type||'room')===type),subs=await all('subjects','name');
+ const mem=await all('room_members'),g=type==='group',word=g?'مجموعة':'غرفة';
+ return `<h2>${g?'👥 مجموعات الطلبة':'💬 غرف الدراسة والاستفسار'}</h2><input placeholder="ابحث…" data-search><div class="grid">`+
+ list.map(r=>{const m=mem.filter(x=>x.room_id===r.id),inIt=m.some(x=>x.user_id===me.id);
+  return `<div class="card" data-item>${r.cover_url?`<img class="cover" src="${esc(r.cover_url)}" alt="">`:''}<h3>${esc(r.name)} ${r.is_private?'🔒':''}</h3><div class="muted">${esc(r.description)}<br>${m.length?m.length+' عضو':''}</div><div class="row"><button data-a="open" data-id="${esc(r.id)}">دخول</button>${g&&!r.is_private&&!inIt?`<button class="s" data-a="joinpub" data-id="${esc(r.id)}">انضمام</button>`:''}${staff()||r.created_by===me.id?edit('rooms',r):''}</div></div>`}).join('')+
+ `</div><br><form class="card" data-f="room" data-type="${type}"><h3>➕ إنشاء ${word}</h3><input name="name" placeholder="الاسم" required maxlength="80"><input name="description" placeholder="وصف قصير" maxlength="300"><select name="subject_id">${opts(subs,'','بدون مادة محددة')}</select>${me.role!=='student'?'<label><input type="checkbox" name="private"> خاصة (برمز انضمام)</label><br>':''}<button>إنشاء</button></form>
+ <form class="card" data-f="join"><h3>🔑 لديك رمز انضمام؟</h3><input name="code" placeholder="الرمز" required><button>انضمام</button></form>`;
+}
+async function viewRoom(){
+ const r=(await run(db.from('rooms').select('*').eq('id',room)))[0];
+ if(!r){room=null;return rooms()}
+ const ms=await run(db.from('messages').select('*').eq('room_id',room).order('created_at',{ascending:true}));
+ const code=r.is_private?(await run(db.from('room_codes').select('*').eq('room_id',room)))[0]:null;
+ const boss=r.created_by===me.id;
+ const item=async m=>{const u=people[m.user_id]||{};let f='';
+  if(m.file_path){const url=esc(await signed(m.file_path));f=/\.(jpe?g|png|webp)$/i.test(m.file_path)?`<img class="full" src="${url}" alt="">`:`<a href="${url}" target="_blank" rel="noopener">📄 ${esc(m.file_name)}</a>`}
+  return `<b>${esc(u.full_name)}</b> ${u.verified?'✅':''} <span class="badge">${ROLES[u.role]||''}</span> <span class="muted">${dt(m.created_at)}</span><div style="white-space:pre-wrap">${esc(m.body)}</div>${f}
+  ${m.user_id===me.id||boss||staff()?del('messages',m.id):''}`};
+ const g=r.type==='group';
+ let out=(r.cover_url?`<img class="cover" src="${esc(r.cover_url)}" alt="">`:'')+`<div class="row"><button class="s" data-a="back">→ رجوع</button><h2 class="g">${esc(r.name)}</h2>${boss||staff()?del('rooms',r.id):''}</div>`;
+ if(code)out+=`<div class="card">رمز الانضمام: <b dir="ltr">${esc(code.code)}</b></div>`;
+ const top=ms.filter(m=>m.kind!=='answer');if(g)top.reverse();
+ for(const m of top){
+  out+=`<div class="card">${m.kind==='question'?'<span class="badge">سؤال</span> ':''}${await item(m)}`;
+  if(g||m.kind==='question'){const q=m.kind==='question'&&(m.user_id===me.id||boss||owner());
+   for(const a of ms.filter(a=>a.parent_id===m.id).sort((a,b)=>!!b.best-!!a.best))out+=`<div class="ans">${a.best?'<span class="badge">⭐ أفضل إجابة</span><br>':''}${await item(a)}${q&&!a.best?`<button class="s" data-a="best" data-id="${esc(a.id)}">أفضل إجابة</button>`:''}</div>`;
+   out+=`<form data-f="answer" data-id="${esc(m.id)}" class="row"><input class="g" name="body" placeholder="${m.kind==='question'?'اكتب إجابة…':'اكتب تعليقاً…'}" required style="width:auto"><button>رد</button></form>`}
+  out+='</div>';
+ }
+ const compose=`<form class="card" data-f="msg"><textarea name="body" placeholder="${g?'بماذا تفكر؟':'رسالتك أو استفسارك…'}" maxlength="4000"></textarea><label><input type="checkbox" name="q"> هذا سؤال</label><input type="file" name="file" accept="image/*,.pdf,.doc,.docx,.pptx"><button>نشر</button></form>`;
+ if(!g)return out+compose;
+ const i=out.indexOf('<div class="card">');
+ return i<0?out+compose:out.slice(0,i)+compose+out.slice(i);
+}
+async function profile(){
+ const deps=await all('departments','name'),v=(await run(db.from('verifications').select('*').eq('user_id',me.id)))[0];
+ const av=me.avatar_path?await signed(me.avatar_path):'';
+ const state=me.verified?'✅ حسابك موثق':v?.status==='pending'?'⏳ طلبك قيد المراجعة':v?.status==='rejected'?'❌ رُفض الطلب، أرسل صورة أوضح':'غير موثق';
+ return `<form class="card" data-f="profile">${av?`<img class="av" style="width:90px;height:90px" src="${esc(av)}" alt="">`:''}<div class="muted">${esc(priv.email)} — ${ROLES[me.role]}</div>
+ <label>الاسم الكامل<input name="full_name" value="${esc(me.full_name)}" required maxlength="80"></label><label>الرقم الدراسي<input name="student_number" value="${esc(priv.student_number)}" inputmode="numeric" maxlength="20"></label>
+ <label>القسم<select name="department_id">${opts(deps,me.department_id,'اختر القسم')}</select></label><label>صورة البروفايل<input type="file" name="avatar" accept="image/*"></label><button>حفظ التعديلات</button></form>
+ <form class="card" data-f="verify"><h3>استمارة إثبات الهوية الجامعية</h3><p>${state}</p><p class="muted">احفظ اسمك ورقمك أولاً، ثم أرفق صورة بطاقتك الجامعية. يراها المالك فقط وتُحذف بعد المراجعة. غطِّ الرقم الوطني إن ظهر.</p>
+ ${me.verified||v?.status==='pending'?'':'<input type="file" name="doc" accept="image/*" required><label><input type="checkbox" required> أوافق على استعمال الصورة للتحقق فقط</label><br><button>إرسال الطلب</button>'}</form>`;
+}
+async function admin(){
+ const pp={};for(const p of await all('profile_private'))pp[p.id]=p;
+ const deps={};for(const d of await all('departments'))deps[d.id]=d.name;
+ let out='';
+ out+=`<form class="card" data-f="settings"><h3>🎨 واجهة الموقع</h3><input name="title" value="${esc(S.title)}" required><input name="subtitle" value="${esc(S.subtitle)}"><textarea name="about">${esc(S.about)}</textarea><label>شعار الجامعة<input type="file" name="logo" accept="image/*"></label><label>صورة الغلاف<input type="file" name="cover" accept="image/*"></label><button>حفظ</button></form>`;
+ if(owner()){
+  out+='<h2>طلبات التوثيق</h2>';
+  const vs=(await all('verifications')).filter(v=>v.status==='pending');
+  for(const v of vs){const u=people[v.user_id]||{};out+=`<div class="card"><b>${esc(u.full_name)}</b> — ${esc(pp[v.user_id]?.student_number)}<br><a href="${esc(await signed(v.doc_path))}" target="_blank" rel="noopener">عرض البطاقة</a><div class="row"><button data-a="verify" data-id="${esc(v.user_id)}" data-on="1" data-path="${esc(v.doc_path)}">قبول</button><button class="s" data-a="verify" data-id="${esc(v.user_id)}" data-path="${esc(v.doc_path)}">رفض</button></div></div>`}
+  if(!vs.length)out+='<p class="muted">لا توجد طلبات.</p>';
+ }
+ const n=r=>Object.values(people).filter(u=>u.role===r).length;
+ out+=`<div class="stats">${Object.entries(ROLES).map(([k,v])=>`<div><b>${n(k)}</b>${v}</div>`).join('')}</div>`;
+ out+=`<h2>الأعضاء (${Object.keys(people).length})</h2><input placeholder="ابحث بالاسم أو الرقم أو القسم…" data-search>`;
+ for(const u of Object.values(people))out+=`<div class="card row" data-item><div class="g"><b>${esc(u.full_name)}</b> ${u.verified?'✅':''}<div class="muted">${esc(pp[u.id]?.student_number)} — ${esc(deps[u.department_id]||'بدون قسم')} — ${ROLES[u.role]}</div></div>${owner()&&u.role!=='owner'?`<select style="width:auto" data-role="${esc(u.id)}">${['student','teacher','supervisor'].map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${ROLES[r]}</option>`).join('')}</select>`:''}</div>`;
+ return out;
+}
+
+/* ---- الأحداث ---- */
+function watch(){
+ if(channel){db.removeChannel(channel);channel=null}
+ if(!DEMO&&room)channel=db.channel('room-'+room).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'room_id=eq.'+room},()=>{
+  // لا نعيد الرسم أثناء الكتابة حتى لا يضيع النص
+  const busy=[...document.querySelectorAll('#main textarea,#main input[name=body],#main input[type=file]')].some(e=>e.value);
+  if(!busy)render()}).subscribe();
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const{a,id,t,on,path}=b.dataset;
+ if(a==='login')return db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
+ if(a==='logout'){await db.auth.signOut();return}
+ if(a==='tab'){tab=id;room=null;watch()}
+ if(a==='open'){room=id;watch()}
+ if(a==='back'){room=null;watch()}
+ if(a==='del'){if(!confirm('تأكيد الحذف؟'))return;await run(db.from(t).delete().eq('id',id));if(t==='rooms'){room=null;watch()}}
+ if(a==='enroll'){await run(on?db.from('enrollments').delete().eq('user_id',me.id).eq('subject_id',id):db.from('enrollments').insert({subject_id:id}))}
+ if(a==='like')await run(on?db.from('likes').delete().eq('id',on):db.from('likes').insert({post_id:id}));
+ if(a==='joinpub')await run(db.rpc('join_public',{r:id}));
+ if(a==='close')return $('#dlg').close();
+ if(a==='edit'){const r=cache[id];
+  const F={posts:['title','body:area','urgent:check','image_url:file'],events:['title','day:date','at_time','place'],departments:['name'],subjects:['name','code','semester'],rooms:['name','description','cover_url:file'],gallery:['caption']}[t];
+  const L={title:'العنوان',body:'النص',urgent:'إعلان عاجل',image_url:'صورة جديدة',day:'التاريخ',at_time:'الساعة',place:'القاعة',name:'الاسم',code:'الرمز',semester:'الفصل',description:'الوصف',cover_url:'صورة الغلاف',caption:'الوصف'};
+  $('#dlg').innerHTML=`<form data-f="edit" data-t="${t}" data-id="${esc(id)}"><h3>تعديل</h3>`+F.map(x=>{const[k,y='text']=x.split(':');
+   if(y==='area')return `<label>${L[k]}<textarea name="${k}" rows="5">${esc(r[k])}</textarea></label>`;
+   if(y==='check')return `<label><input type="checkbox" name="${k}" ${r[k]?'checked':''}> ${L[k]}</label><br>`;
+   if(y==='file')return staff()?`<label>${L[k]}<input type="file" name="${k}" accept="image/*"></label>`:'';
+   return `<label>${L[k]}<input type="${y}" name="${k}" value="${esc(r[k])}" ${['title','name','day'].includes(k)?'required':''}></label>`}).join('')+'<div class="row"><button>حفظ</button><button type="button" class="s" data-a="close">إلغاء</button></div></form>';
+  return $('#dlg').showModal()}
+ if(a==='best')await run(db.rpc('mark_best',{msg:id}));
+ if(a==='verify'){await run(db.rpc('review_verification',{target:id,approve:!!on}));await db.storage.from('files').remove([path])}
+ render();
+});
+document.addEventListener('input',e=>{if(e.target.matches('[data-search]'))document.querySelectorAll('[data-item]').forEach(x=>x.style.display=x.textContent.includes(e.target.value)?'':'none')});
+document.addEventListener('change',async e=>{const id=e.target.dataset.role;if(id){await run(db.rpc('set_role',{target:id,new_role:e.target.value}));render()}});
+document.addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,k=f.dataset.f,v=Object.fromEntries(new FormData(f)),btn=f.querySelector('button');
+ const file=n=>v[n]&&v[n].size?v[n]:null;btn.disabled=true;
+ try{
+  if(k==='post'){const img=file('image')?publicUrl(await upload('public','posts',v.image,true)):null;await run(db.from('posts').insert({title:v.title,body:v.body,image_url:img,urgent:!!v.urgent}))}
+  if(k==='event')await run(db.from('events').insert({kind:v.kind,title:v.title,day:v.day,at_time:v.at_time,place:v.place,subject_id:v.subject_id||null}));
+  if(k==='dep')await run(db.from('departments').insert({name:v.name}));
+  if(k==='sub')await run(db.from('subjects').insert({department_id:v.department_id,name:v.name,code:v.code,semester:v.semester}));
+  if(k==='room')await run(db.from('rooms').insert({name:v.name,description:v.description,subject_id:v.subject_id||null,is_private:!!v.private,type:f.dataset.type}));
+  if(k==='join'){room=await run(db.rpc('join_room',{join_code:v.code}));watch()}
+  if(k==='msg'){const up=file('file');if(!v.body.trim()&&!up)return;
+   const p=up?await upload('files',`rooms/${room}/${me.id}`,up):null;
+   await run(db.from('messages').insert({room_id:room,kind:v.q?'question':'message',body:v.body,file_path:p,file_name:up?up.name:null}))}
+  if(k==='comment')await run(db.from('comments').insert({post_id:f.dataset.id,body:v.body}));
+  if(k==='photo'){const url=publicUrl(await upload('public','gallery',v.image,true));await run(db.from('gallery').insert({image_url:url,caption:v.caption}))}
+  if(k==='edit'){const t=f.dataset.t,u={};
+   for(const el of f.querySelectorAll('[name]')){const n=el.name;
+    if(el.type==='file'){if(el.files[0])u[n]=publicUrl(await upload('public',t,el.files[0],true))}
+    else u[n]=el.type==='checkbox'?el.checked:el.value}
+   await run(db.from(t).update(u).eq('id',f.dataset.id));$('#dlg').close()}
+  if(k==='answer')await run(db.from('messages').insert({room_id:room,kind:'answer',parent_id:f.dataset.id,body:v.body}));
+  if(k==='profile'){const u={full_name:v.full_name.trim(),department_id:v.department_id||null};
+   if(file('avatar'))u.avatar_path=await upload('files',`avatars/${me.id}`,v.avatar,true);
+   await run(db.from('profiles').update(u).eq('id',me.id));
+   await run(db.from('profile_private').update({student_number:v.student_number.trim()}).eq('id',me.id));alert('تم الحفظ')}
+  if(k==='verify'){if(!priv.student_number)return alert('احفظ رقمك الدراسي أولاً');
+   const p=await upload('files',`ids/${me.id}`,v.doc,true);
+   const had=(await run(db.from('verifications').select('*').eq('user_id',me.id))).length;
+   const row={doc_path:p,status:'pending'};
+   await run(had?db.from('verifications').update(row).eq('user_id',me.id):db.from('verifications').insert(row))}
+  if(k==='settings'){const u={title:v.title,subtitle:v.subtitle,about:v.about};
+   if(file('logo'))u.logo_url=publicUrl(await upload('public','site',v.logo,true));
+   if(file('cover'))u.cover_url=publicUrl(await upload('public','site',v.cover,true));
+   await run(db.from('settings').update(u).eq('id',1))}
+  await render();
+ }finally{btn.disabled=false}
+});
+
+/* ---- التشغيل ---- */
+function start(){
+ if(DEMO){db=demoClient();me={id:'me'};
+  $('#demo').innerHTML='<div class="demo">وضع التجربة: البيانات في هذا المتصفح فقط. عاين الموقع بصفة <select id="as"><option value="owner">المالك</option><option value="supervisor">مشرف</option><option value="teacher">أستاذ</option><option value="student">طالب</option></select></div>';
+  $('#as').onchange=async e=>{await db.from('profiles').update({role:e.target.value}).eq('id','me');room=null;render()};
+  return render().then(()=>$('#as').value=me.role)}
+ const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+ s.onload=()=>{db=supabase.createClient(CONFIG.url,CONFIG.key);
+  db.auth.onAuthStateChange((ev,ses)=>setTimeout(()=>{const id=ses?.user?.id;if(ev!=='INITIAL_SESSION'&&id===me?.id)return;me=id?{id}:null;room=null;watch();render()}))};
+ s.onerror=()=>$('#main').textContent='تعذر الاتصال. تحقق من الإنترنت.';
+ document.head.append(s);
+}
+start();
+</script>
+</body>
+</html>
